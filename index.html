@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1e2128">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tilt-Test">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="POTS Active-Stand-Test mit Polar H10 Brustgurt">
+
+  <title>Tilt-Test · Active Stand Test</title>
+
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<div id="app">
+
+  <!-- =====================================================================
+       TOP-BAR — App-Name + Bluetooth-Status
+       ===================================================================== -->
+  <div class="topbar">
+    <div class="app-name">
+      <div class="logo-dot"></div>
+      TILT-TEST
+    </div>
+    <button id="bt-pill" class="bt-pill disconnected" type="button">
+      <span class="dot"></span>
+      <span id="bt-text">Nicht verbunden</span>
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       SCREEN 1 · START
+       ===================================================================== -->
+  <section class="screen active" id="screen-start">
+    <h1>Active-Stand-Test</h1>
+    <div class="subtitle">Hausärztliches POTS-Screening · ca. 25 Min</div>
+
+    <div id="bt-warning" class="alert warning" style="display:none;">
+      <strong>Web Bluetooth nicht verfügbar</strong>
+      Bitte Chrome oder Edge auf Android oder Desktop verwenden. iOS Safari unterstützt Web Bluetooth nicht.
+    </div>
+
+    <div class="card accent">
+      <span class="tag accent">Ablauf</span>
+      <div class="phase-action">10 Min liegen &rarr; aufstehen &rarr; 10 Min stehen &rarr; Auswertung</div>
+    </div>
+
+    <div class="card">
+      <div class="divider">Schritte</div>
+      <div class="stage-list">
+        <div class="stage-item">
+          <div class="stage-num">1</div>
+          <div>10 Min ruhig liegen<br><span style="font-size:12px;color:var(--txt-muted);">Letzte 2 Min: Baseline-Puls</span></div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-num">2</div>
+          <div>Langsam aufstehen<br><span style="font-size:12px;color:var(--txt-muted);">Sprach-Hinweis ertönt</span></div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-num">3</div>
+          <div>Still stehen<br><span style="font-size:12px;color:var(--txt-muted);">Puls bei 1, 3, 5, 10 Min</span></div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-num">4</div>
+          <div>Auswertung<br><span style="font-size:12px;color:var(--txt-muted);">Delta &ge; 30 bpm = POTS-positiv</span></div>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-start" class="btn btn-big" type="button">Test starten</button>
+    <button id="btn-history" class="btn-ghost" type="button">Frühere Tests anzeigen</button>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 2 · LIEGEN
+       ===================================================================== -->
+  <section class="screen" id="screen-lying">
+    <div class="card accent">
+      <span class="tag accent">Phase 1 von 2</span>
+      <div class="phase-action" id="lying-instruction">Ruhig liegen, normal atmen</div>
+    </div>
+
+    <div class="card">
+      <div class="hr-meta">Aktueller Puls</div>
+      <div class="hr-display">
+        <span class="hr-num no-signal" id="lying-hr">--</span>
+        <span class="hr-lbl">bpm</span>
+      </div>
+      <div class="timer-block">
+        <div class="timer-val" id="lying-timer">10:00</div>
+        <div class="timer-cap">verbleibend · Liegen</div>
+      </div>
+      <div class="progress">
+        <div class="progress-fill" id="lying-progress" style="width:0%;"></div>
+      </div>
+    </div>
+
+    <div class="card" id="baseline-card" style="display:none;">
+      <div class="row">
+        <span class="k">Baseline-Erfassung läuft</span>
+        <span class="v" id="baseline-current">-- bpm</span>
+      </div>
+    </div>
+
+    <button id="btn-abort-lying" class="btn-ghost danger" type="button">Test abbrechen</button>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 3 · AUFSTEHEN
+       ===================================================================== -->
+  <section class="screen" id="screen-standup">
+    <div class="card standing">
+      <span class="tag standing">Jetzt aufstehen</span>
+      <div class="phase-action">Stelle dich langsam hin. Tippe sobald du stehst.</div>
+    </div>
+
+    <div class="card">
+      <div class="stand-countdown">
+        <div class="lbl">Baseline (Liegend)</div>
+        <div class="big" id="standup-baseline">--</div>
+        <div class="hint">bpm · Durchschnitt letzte 2 Min</div>
+      </div>
+    </div>
+
+    <button id="btn-standing-start" class="btn btn-big" type="button">Ich stehe jetzt</button>
+    <button id="btn-abort-standup" class="btn-ghost danger" type="button">Test abbrechen</button>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 4 · STEHEN
+       ===================================================================== -->
+  <section class="screen" id="screen-standing">
+    <div class="card standing">
+      <span class="tag standing">Phase 2 von 2</span>
+      <div class="phase-action">Ruhig stehen · nicht laufen, nicht setzen</div>
+    </div>
+
+    <div class="card">
+      <div class="hr-meta">Aktueller Puls</div>
+      <div class="hr-display">
+        <span class="hr-num standing no-signal" id="standing-hr">--</span>
+        <span class="hr-lbl">bpm</span>
+      </div>
+      <div class="hr-meta" id="standing-delta">+-- gegenüber Liegend</div>
+      <div class="timer-block">
+        <div class="timer-val standing" id="standing-timer">10:00</div>
+        <div class="timer-cap" id="standing-timer-cap">verbleibend · Stehen</div>
+      </div>
+      <div class="progress">
+        <div class="progress-fill standing" id="standing-progress" style="width:0%;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="divider">Messpunkte</div>
+      <div class="stage-list" id="measurement-list">
+        <div class="stage-item" data-measure="min1">
+          <div class="stage-num active">1</div>
+          <span class="stage-time">Nach 1 Min</span>
+          <span class="stage-val pending" data-val="min1">—</span>
+        </div>
+        <div class="stage-item" data-measure="min3">
+          <div class="stage-num">3</div>
+          <span class="stage-time">Nach 3 Min</span>
+          <span class="stage-val pending" data-val="min3">—</span>
+        </div>
+        <div class="stage-item" data-measure="min5">
+          <div class="stage-num">5</div>
+          <span class="stage-time">Nach 5 Min</span>
+          <span class="stage-val pending" data-val="min5">—</span>
+        </div>
+        <div class="stage-item" data-measure="min10">
+          <div class="stage-num">10</div>
+          <span class="stage-time">Nach 10 Min</span>
+          <span class="stage-val pending" data-val="min10">—</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-abort-standing" class="btn-ghost danger" type="button">Test abbrechen</button>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 5 · RESULTAT
+       ===================================================================== -->
+  <section class="screen" id="screen-result">
+    <h1>Auswertung</h1>
+    <div class="subtitle" id="result-meta">Test vom --</div>
+
+    <div class="card result-card" id="result-card">
+      <div class="res-status" id="result-status">— Auswertung —</div>
+      <div class="res-delta" id="result-delta">--</div>
+      <div class="res-delta-lbl">bpm · Delta Stehen − Liegend</div>
+
+      <div class="res-summary">
+        <div class="res-cell">
+          <div class="lbl">Liegend (Ø)</div>
+          <div class="val" id="result-baseline">--</div>
+        </div>
+        <div class="res-cell">
+          <div class="lbl">Stehend max</div>
+          <div class="val" id="result-max">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="divider">Detail · Messpunkte</div>
+      <div class="stage-list">
+        <div class="stage-item">
+          <span class="stage-time" style="width:110px;">Liegend (Ø)</span>
+          <span class="stage-val" id="result-row-baseline" style="margin-left:auto;">-- bpm</span>
+        </div>
+        <div class="stage-item">
+          <span class="stage-time" style="width:110px;">Nach 1 Min</span>
+          <span class="stage-val" id="result-row-min1" style="margin-left:auto;">-- bpm</span>
+        </div>
+        <div class="stage-item">
+          <span class="stage-time" style="width:110px;">Nach 3 Min</span>
+          <span class="stage-val" id="result-row-min3" style="margin-left:auto;">-- bpm</span>
+        </div>
+        <div class="stage-item">
+          <span class="stage-time" style="width:110px;">Nach 5 Min</span>
+          <span class="stage-val" id="result-row-min5" style="margin-left:auto;">-- bpm</span>
+        </div>
+        <div class="stage-item">
+          <span class="stage-time" style="width:110px;">Nach 10 Min</span>
+          <span class="stage-val" id="result-row-min10" style="margin-left:auto;">-- bpm</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-new-test" class="btn" type="button">Neuer Test</button>
+    <button id="btn-show-history" class="btn-ghost" type="button">Historie öffnen</button>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 6 · HISTORY
+       ===================================================================== -->
+  <section class="screen" id="screen-history">
+    <h1>Test-Verlauf</h1>
+    <div class="subtitle" id="history-count">-- gespeicherte Tests</div>
+
+    <div id="history-list">
+      <!-- dynamisch durch UI.renderHistory() befüllt -->
+    </div>
+
+    <button id="btn-history-back" class="btn" type="button">Zurück zum Start</button>
+    <button id="btn-history-clear" class="btn-ghost danger" type="button" style="margin-top:8px;">Alle Tests löschen</button>
+  </section>
+
+  <div class="footer">
+    Tilt-Test · v1.0 · Lokal &amp; Offline-fähig
+  </div>
+
+</div>
+
+<!-- =======================================================================
+     MODAL · Detail aus History
+     ======================================================================= -->
+<div id="modal-backdrop" class="modal-backdrop">
+  <div class="modal" id="modal-content">
+    <div class="modal-handle"></div>
+    <!-- dynamisch befüllt -->
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
